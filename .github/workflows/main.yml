@@ -9,20 +9,21 @@ jobs:
     steps:
       - name: Instalar Tailscale
         run: |
-          Invoke-WebRequest -Uri "https://tailscale.com" -OutFile "tailscale.msi"
-          Start-Process msiexec.exe -Wait -ArgumentList '/I tailscale.msi /quiet'
-          Start-Sleep -Seconds 5
+          winget install --id Tailscale.Tailscale -e --accept-source-agreements --accept-package-agreements
+          Start-Sleep -Seconds 10
 
       - name: Conectar a Tailscale
         run: |
-          & "C:\Program Files\Tailscale\tailscale.exe" up --authkey=${{ secrets.TS_AUTHKEY }} --unattended
+          $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
+          tailscale up --authkey=${{ secrets.TS_AUTHKEY }} --unattended
 
       - name: Configurar Usuario y Habilitar RDP
         run: |
+          $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
           net user runneradmin RDP@123456
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -name "fDenyTSConnections" -value 0
           Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
-          & "C:\Program Files\Tailscale\tailscale.exe" ip -4
+          tailscale ip -4
 
       - name: Mantener sesion activa
         run: |
