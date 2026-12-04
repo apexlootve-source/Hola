@@ -1,0 +1,30 @@
+name: Windows RDP Tailscale
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Instalar Tailscale
+        run: |
+          Invoke-WebRequest -Uri "https://tailscale.com" -OutFile "tailscale.msi"
+          Start-Process msiexec.exe -Wait -ArgumentList '/I tailscale.msi /quiet'
+          Start-Sleep -Seconds 5
+
+      - name: Conectar a Tailscale
+        run: |
+          & "C:\Program Files\Tailscale\tailscale.exe" up --authkey=${{ secrets.TS_AUTHKEY }} --unattended
+
+      - name: Configurar Usuario y Habilitar RDP
+        run: |
+          net user runneradmin RDP@123456
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -name "fDenyTSConnections" -value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+          & "C:\Program Files\Tailscale\tailscale.exe" ip -4
+
+      - name: Mantener sesion activa
+        run: |
+          while ($true) { Start-Sleep -Seconds 60 }
+          
